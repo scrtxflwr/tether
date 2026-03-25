@@ -1,26 +1,173 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f5f3ef;
+  --foreground: #2a2622;
+  --muted: #6f6a63;
+  --accent: #7d7568;
+  --glow: color-mix(in oklab, var(--accent) 18%, transparent);
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 180ms;
+  --transition-base: 320ms;
+  --transition-slow: 520ms;
+  --transition-slower: 900ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #141312;
+    --foreground: #ebe6de;
+    --muted: #9a948b;
+    --accent: #a39a8c;
+    --glow: color-mix(in oklab, var(--accent) 22%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast: 0.01ms;
+    --transition-base: 0.01ms;
+    --transition-slow: 0.01ms;
+    --transition-slower: 0.01ms;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-dm-sans);
+  --font-serif: var(--font-lora);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
+  min-height: 100dvh;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  transition: background-color var(--transition-slow) var(--ease-soft),
+    color var(--transition-slow) var(--ease-soft);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 28%, transparent);
+}
+
+/* Mirror home: full-viewport grain over bg + gradient; base colors unchanged */
+.home-film-grain {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  mix-blend-mode: soft-light;
+  opacity: 0.26;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 128px 128px;
+  background-repeat: repeat;
+}
+
+@media (prefers-color-scheme: dark) {
+  .home-film-grain {
+    /* Dark grey field stays; grain is a light texture on top */
+    opacity: 0.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-film-grain {
+    animation: none !important;
+  }
+}
+
+@keyframes filmGrainDrift {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 128px 128px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-film-grain {
+    animation: filmGrainDrift 2.2s steps(8) infinite;
+  }
+}
+
+/* Feather glow only (grain is full-page on Mirror) */
+.mirror-icon-feather {
+  position: relative;
+  display: inline-block;
+  overflow: visible;
+  border-radius: 22%;
+  box-shadow:
+    0 0 28px 14px color-mix(in oklab, var(--background) 88%, var(--accent) 12%),
+    0 0 56px 28px color-mix(in oklab, var(--background) 78%, var(--glow) 22%),
+    0 0 88px 40px color-mix(in oklab, var(--background) 70%, var(--glow) 30%);
+}
+
+/* Mirror gate: logo fades out first, then phrase fades in, then scatter */
+@keyframes mirrorLogoOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+
+.mirror-logo--vanish {
+  transform-origin: center center;
+  animation: mirrorLogoOut 0.9s var(--ease-soft) forwards;
+}
+
+/* Mirror gate: phrase fade-in then letter scatter before Cast */
+@keyframes mirrorPhraseIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mirrorCharScatter {
+  from {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--tx, 0px), var(--ty, 0px))
+      rotate(var(--rot, 0deg));
+    opacity: 0;
+  }
+}
+
+.mirror-phrase {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: clamp(1.125rem, 3.5vw, 1.35rem);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--foreground);
+  background: transparent;
+  opacity: 0;
+  animation: mirrorPhraseIn 1.5s var(--ease-soft) forwards;
+}
+
+.mirror-char {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.mirror-char--scatter {
+  animation: mirrorCharScatter 0.95s var(--ease-soft) forwards;
+  animation-delay: calc(var(--i) * 48ms);
 }
